@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourisly - Dashboard Manajemen Wisatawan</title>
+    <style>
+        :root {
+            --primary: #0d00ff;
+            --primary-hover: #0051ff;
+            --bg-main: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* HEADER STYLING */
+        header {
+            background-color: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo {
+            background: linear-gradient(135deg, var(--primary), #001aff);
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            background-color: #f0fdf4;
+            color: var(--success);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            border: 1px solid #bbf7d0;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* MAIN LAYOUT */
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 30px;
+            box-sizing: border-box;
+            flex: 1;
+        }
+
+        /* STATS CARDS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background-color: var(--surface);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* WORKSPACE BLOCKS */
+        .main-wrapper {
+            display: flex;
+            flex-direction: row;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .form-section {
+            background-color: var(--surface);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            flex: 1;
+            position: sticky;
+            top: 90px;
+        }
+
+        .table-section {
+            background-color: var(--surface);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            flex: 2.5;
+        }
+
+        h2, h3 {
+            color: var(--text-main);
+            margin-top: 0;
+            font-size: 18px;
+            font-weight: 600;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        /* INTERACTIVE TABLE UTILITIES */
+        .table-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 15px;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 350px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+            background-color: var(--bg-main);
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: var(--surface);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        /* FORMS STYLING */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        input[type="text"], input[type="date"] {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus, input[type="date"]:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* NOTIFICATION MESSAGE */
+        .message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .success { background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .error { background-color: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+
+        /* DATA TABLE STYLING */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        th {
+            background-color: var(--bg-main);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        .btn-delete {
+            background-color: transparent;
+            color: var(--danger);
+            border: 1px solid #fee2e2;
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background-color: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        .no-data {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 50px 0;
+            font-style: italic;
+        }
+
+        /* FOOTER STYLING */
+        footer {
+            background-color: var(--surface);
+            border-top: 1px solid var(--border);
+            padding: 20px 30px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: auto;
+        }
+
+        /* RESPONSIVE DESIGN */
+        @media (max-width: 1024px) {
+            .main-wrapper { flex-direction: column; }
+            .form-section { position: static; width: 100%; box-sizing: border-box; }
+            .table-section { width: 100%; box-sizing: border-box; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-logo">T</div>
+            <div class="brand-title">Tourisly Management</div>
+        </div>
+        <div class="status-badge">
+            <div class="status-dot"></div>
+            <span>Firestore Terhubung</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Total Wisatawan</span>
+                <span class="stat-value" id="statTotal">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Destinasi Asal Kota</span>
+                <span class="stat-value" id="statKota">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Update Terakhir</span>
+                <span class="stat-value" id="statWaktu" style="font-size: 16px; margin-top: auto; font-weight: 500; color: var(--text-muted);">Menunggu data...</span>
+            </div>
+        </div>
+
+        <div class="main-wrapper">
+            <div class="form-section">
+                <h2>Registrasi Wisatawan</h2>
+                <form id="wisatawanForm">
+                    <div class="form-group">
+                        <label for="id_wisatawan">ID Wisatawan</label>
+                        <input type="text" id="id_wisatawan" placeholder="Misal: W0001" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="nama_wisatawan">Nama Lengkap</label>
+                        <input type="text" id="nama_wisatawan" placeholder="Masukkan nama sesuai kartu identitas..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="tempat_lahir">Tempat Lahir</label>
+                        <input type="text" id="tempat_lahir" placeholder="Contoh: Jombang" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="tanggal_lahir">Tanggal Lahir</label>
+                        <input type="date" id="tanggal_lahir" required>
+                    </div>
+                    <button type="submit" id="btnSubmit">Simpan</button>
+                </form>
+                <div id="statusMessage" class="message"></div>
+            </div>
+
+            <div class="table-section">
+                <div class="table-toolbar">
+                    <h3>Database Wisatawan</h3>
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Cari ID, Nama, atau Asal...">
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID Profil</th>
+                                <th>Nama Lengkap</th>
+                                <th>Tempat Lahir</th>
+                                <th>Tanggal Lahir</th>
+                                <th style="text-align: center;">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wisatawanTableBody">
+                            <tr>
+                                <td colspan="5" class="no-data">Sinkronisasi Basis Data Server...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 Tourisly Core Engine. v1.2.0 - Dibuat dengan Firebase & Arsitektur Cloud Spasial <b>Oleh AzizHusain</b>.
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            onSnapshot,
+            query,
+            orderBy,
+            doc,
+            deleteDoc,
+            getDocs,
+            where
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // Ambil konfigurasi secara aman dan dinamis dari API Serverless Vercel
+        const fetchConfig = await fetch('/api/config');
+        const firebaseConfig = await fetchConfig.json();
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const form = document.getElementById('wisatawanForm');
+        const statusMessage = document.getElementById('statusMessage');
+        const btnSubmit = document.getElementById('btnSubmit');
+        const tableBody = document.getElementById('wisatawanTableBody');
+        
+        const statTotal = document.getElementById('statTotal');
+        const statKota = document.getElementById('statKota');
+        const statWaktu = document.getElementById('statWaktu');
+        const searchInput = document.getElementById('searchInput');
+
+        // CREATE: Simpan Data
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            btnSubmit.disabled = true;
+            btnSubmit.innerText = "Memvalidasi ID...";
+
+            const idWisatawan = document.getElementById('id_wisatawan').value.trim();
+            const namaWisatawan = document.getElementById('nama_wisatawan').value.trim();
+            const tempatLahir = document.getElementById('tempat_lahir').value.trim();
+            const tanggalLahir = document.getElementById('tanggal_lahir').value;
+
+            try {
+                const qCheck = query(collection(db, "wisatawan"), where("id_wisatawan", "==", idWisatawan));
+                const checkSnapshot = await getDocs(qCheck);
+
+                if (!checkSnapshot.empty) {
+                    showStatus(`Gagal: ID "${idWisatawan}" sudah dialokasikan!`, "error");
+                    return;
+                }
+
+                btnSubmit.innerText = "Mengunggah...";
+                await addDoc(collection(db, "wisatawan"), {
+                    id_wisatawan: idWisatawan,
+                    nama_wisatawan: namaWisatawan,
+                    tempat_lahir: tempatLahir,
+                    tanggal_lahir: tanggalLahir,
+                    created_at: new Date()
+                });
+                
+                showStatus("Data tersinkronisasi dengan aman!", "success");
+                form.reset();
+            } catch (error) {
+                showStatus("Masalah Jaringan: " + error.message, "error");
+            } finally {
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = "Simpan";
+            }
+        });
+
+        // READ: Real-time Listener & Integrasi Engine Statistik
+        const q = query(collection(db, "wisatawan"), orderBy("created_at", "desc"));
+
+        onSnapshot(q, (snapshot) => {
+            tableBody.innerHTML = "";
+            
+            const totalData = snapshot.size;
+            const uniqueCities = new Set();
+            
+            statTotal.innerText = totalData;
+
+            if (snapshot.empty) {
+                tableBody.innerHTML = `<tr><td colspan="5" class="no-data">Belum ada rekaman data wisatawan terdaftar.</td></tr>`;
+                statKota.innerText = 0;
+                statWaktu.innerText = "Tidak ada aktivitas";
+                return;
+            }
+
+            snapshot.forEach((docData) => {
+                const data = docData.data();
+                const idDokumen = docData.id;
+
+                if(data.tempat_lahir) {
+                    uniqueCities.add(data.tempat_lahir.trim().toLowerCase());
+                }
+
+                let tglFormatted = '-';
+                if (data.tanggal_lahir) {
+                    const [year, month, day] = data.tanggal_lahir.split('-');
+                    tglFormatted = `${day}/${month}/${year}`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><span style="font-family: monospace; font-size:13px; font-weight:600; color:var(--primary);">${data.id_wisatawan || '-'}</span></td>
+                    <td><b>${data.nama_wisatawan || '-'}</b></td>
+                    <td>${data.tempat_lahir || '-'}</td>
+                    <td>${tglFormatted}</td>
+                    <td style="text-align: center;">
+                        <button class="btn-delete" data-id="${idDokumen}">Hapus</button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            statKota.innerText = uniqueCities.size;
+            const skrg = new Date();
+            statWaktu.innerText = `${skrg.getHours().toString().padStart(2, '0')}:${skrg.getMinutes().toString().padStart(2, '0')}:${skrg.getSeconds().toString().padStart(2, '0')} WIB`;
+
+            document.querySelectorAll('.btn-delete').forEach(button => {
+                button.addEventListener('click', deleteData);
+            });
+
+            jalankanPencarian();
+        });
+
+        // DELETE: Penghapusan Data
+        async function deleteData(e) {
+            const docId = e.target.getAttribute('data-id');
+            if (confirm("Apakah Anda yakin ingin menghapus arsip wisatawan ini secara permanen dari cloud database?")) {
+                try {
+                    await deleteDoc(doc(db, "wisatawan", docId));
+                    showStatus("Data berhasil dieliminasi!", "success");
+                } catch (error) {
+                    showStatus("Akses Ditolak: Gagal menghapus.", "error");
+                }
+            }
+        }
+
+        // CLIENT-SIDE SEARCH FILTER
+        function jalankanPencarian() {
+            const keyword = searchInput.value.toLowerCase();
+            const barisTabel = tableBody.querySelectorAll('tr');
+
+            barisTabel.forEach(row => {
+                if(row.querySelector('.no-data')) return;
+                
+                const teksBaris = row.textContent.toLowerCase();
+                if(teksBaris.includes(keyword)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        searchInput.addEventListener('input', jalankanPencarian);
+
+        function showStatus(text, type) {
+            statusMessage.innerText = text;
+            statusMessage.className = `message ${type}`;
+            statusMessage.style.display = 'block';
+            setTimeout(() => { statusMessage.style.display = 'none'; }, 4000);
+        }
+    </script>
+</body>
+
+</html>
