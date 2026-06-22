@@ -67,6 +67,7 @@
             letter-spacing: -0.5px;
         }
 
+        /* STATUS BADGE STYLING */
         .status-badge {
             display: flex;
             align-items: center;
@@ -78,6 +79,7 @@
             border-radius: 20px;
             font-weight: 500;
             border: 1px solid #bbf7d0;
+            transition: all 0.3s ease;
         }
 
         .status-dot {
@@ -92,6 +94,24 @@
             0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
             70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* STYLE COBA JIKA BELUM TERHUBUNG (DISCONNECTED) */
+        .status-badge.disconnected {
+            background-color: #fef2f2;
+            color: var(--danger);
+            border: 1px solid #fca5a5;
+        }
+
+        .status-dot.disconnected {
+            background-color: var(--danger);
+            animation: pulse-danger 2s infinite;
+        }
+
+        @keyframes pulse-danger {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
         /* MAIN LAYOUT */
@@ -357,9 +377,9 @@
             <div class="brand-logo">T</div>
             <div class="brand-title">Tourisly Management</div>
         </div>
-        <div class="status-badge">
-            <div class="status-dot"></div>
-            <span>Firestore Terhubung</span>
+        <div class="status-badge disconnected" id="statusBadge">
+            <div class="status-dot disconnected" id="statusDot"></div>
+            <span id="statusText">Firebase belum terhubung</span>
         </div>
     </header>
 
@@ -425,7 +445,7 @@
                         </thead>
                         <tbody id="wisatawanTableBody">
                             <tr>
-                                <td colspan="5" class="no-data">Sinkronisasi Basis Data Server...</td>
+                                <td colspan="5" class="no-data" id="tableInitialState">Sinkronisasi Basis Data Server...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -453,12 +473,10 @@
             where
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // Ambil konfigurasi secara aman dan dinamis dari API Serverless Vercel
-        const fetchConfig = await fetch('/api/config');
-        const firebaseConfig = await fetchConfig.json();
-
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        // Ambil Elemen UI Status
+        const statusBadge = document.getElementById('statusBadge');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
 
         const form = document.getElementById('wisatawanForm');
         const statusMessage = document.getElementById('statusMessage');
@@ -470,100 +488,138 @@
         const statWaktu = document.getElementById('statWaktu');
         const searchInput = document.getElementById('searchInput');
 
-        // CREATE: Simpan Data
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            btnSubmit.disabled = true;
-            btnSubmit.innerText = "Memvalidasi ID...";
+        // Variabel database global
+        let db;
 
-            const idWisatawan = document.getElementById('id_wisatawan').value.trim();
-            const namaWisatawan = document.getElementById('nama_wisatawan').value.trim();
-            const tempatLahir = document.getElementById('tempat_lahir').value.trim();
-            const tanggalLahir = document.getElementById('tanggal_lahir').value;
+        // LOGIKA IF-ELSE KONDISIONAL KONEKSI DATABASE
+        try {
+            // 1. Coba panggil API config dari serverless Vercel
+            const fetchConfig = await fetch('/api/config');
+            if (!fetchConfig.ok) throw new Error("Gagal mengambil konfigurasi API");
+            const firebaseConfig = await fetchConfig.json();
 
-            try {
-                const qCheck = query(collection(db, "wisatawan"), where("id_wisatawan", "==", idWisatawan));
-                const checkSnapshot = await getDocs(qCheck);
+            // 2. Coba inisialisasi Firebase SDK
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
 
-                if (!checkSnapshot.empty) {
-                    showStatus(`Gagal: ID "${idWisatawan}" sudah dialokasikan!`, "error");
+            // JIKA BERHASIL (IF): Ubah UI status ke warna hijau & aktifkan program
+            statusText.innerText = "Firestore Terhubung";
+            statusBadge.classList.remove('disconnected');
+            statusDot.classList.remove('disconnected');
+
+            // Jalankan seluruh engine CRUD Firestore
+            jalankanEngineFirestore();
+
+        } catch (error) {
+            // JIKA GAGAL (ELSE): Tetap kunci di status merah dan berikan sinyal error
+            console.error("Koneksi Firebase Bermasalah:", error);
+            statusText.innerText = "Firebase belum terhubung";
+            statusBadge.classList.add('disconnected');
+            statusDot.classList.add('disconnected');
+            
+            tableBody.innerHTML = `<tr><td colspan="5" class="no-data" style="color: var(--danger); font-weight: 500;">Koneksi Terputus: Gagal memuat cloud database server.</td></tr>`;
+        }
+
+
+        // FUNGSI UTAMA ENGINE DATABASE (Hanya berjalan jika lolos Try/Koneksi Berhasil)
+        function jalankanEngineFirestore() {
+            
+            // CREATE: Simpan Data
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                btnSubmit.disabled = true;
+                btnSubmit.innerText = "Memvalidasi ID...";
+
+                const idWisatawan = document.getElementById('id_wisatawan').value.trim();
+                const namaWisatawan = document.getElementById('nama_wisatawan').value.trim();
+                const tempatLahir = document.getElementById('tempat_lahir').value.trim();
+                const tanggalLahir = document.getElementById('tanggal_lahir').value;
+
+                try {
+                    const qCheck = query(collection(db, "wisatawan"), where("id_wisatawan", "==", idWisatawan));
+                    const checkSnapshot = await getDocs(qCheck);
+
+                    if (!checkSnapshot.empty) {
+                        showStatus(`Gagal: ID "${idWisatawan}" sudah dialokasikan!`, "error");
+                        return;
+                    }
+
+                    btnSubmit.innerText = "Mengunggah...";
+                    await addDoc(collection(db, "wisatawan"), {
+                        id_wisatawan: idWisatawan,
+                        nama_wisatawan: namaWisatawan,
+                        tempat_lahir: tempatLahir,
+                        tanggal_lahir: tanggalLahir,
+                        created_at: new Date()
+                    });
+                    
+                    showStatus("Data tersinkronisasi dengan aman!", "success");
+                    form.reset();
+                } catch (error) {
+                    showStatus("Masalah Jaringan: " + error.message, "error");
+                } finally {
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerText = "Simpan";
+                }
+            });
+
+            // READ: Real-time Listener & Integrasi Engine Statistik
+            const q = query(collection(db, "wisatawan"), orderBy("created_at", "desc"));
+
+            onSnapshot(q, (snapshot) => {
+                tableBody.innerHTML = "";
+                
+                const totalData = snapshot.size;
+                const uniqueCities = new Set();
+                
+                statTotal.innerText = totalData;
+
+                if (snapshot.empty) {
+                    tableBody.innerHTML = `<tr><td colspan="5" class="no-data">Belum ada rekaman data wisatawan terdaftar.</td></tr>`;
+                    statKota.innerText = 0;
+                    statWaktu.innerText = "Tidak ada aktivitas";
                     return;
                 }
 
-                btnSubmit.innerText = "Mengunggah...";
-                await addDoc(collection(db, "wisatawan"), {
-                    id_wisatawan: idWisatawan,
-                    nama_wisatawan: namaWisatawan,
-                    tempat_lahir: tempatLahir,
-                    tanggal_lahir: tanggalLahir,
-                    created_at: new Date()
+                snapshot.forEach((docData) => {
+                    const data = docData.data();
+                    const idDokumen = docData.id;
+
+                    if(data.tempat_lahir) {
+                        uniqueCities.add(data.tempat_lahir.trim().toLowerCase());
+                    }
+
+                    let tglFormatted = '-';
+                    if (data.tanggal_lahir) {
+                        const [year, month, day] = data.tanggal_lahir.split('-');
+                        tglFormatted = `${day}/${month}/${year}`;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><span style="font-family: monospace; font-size:13px; font-weight:600; color:var(--primary);">${data.id_wisatawan || '-'}</span></td>
+                        <td><b>${data.nama_wisatawan || '-'}</b></td>
+                        <td>${data.tempat_lahir || '-'}</td>
+                        <td>${tglFormatted}</td>
+                        <td style="text-align: center;">
+                            <button class="btn-delete" data-id="${idDokumen}">Hapus</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(tr);
                 });
-                
-                showStatus("Data tersinkronisasi dengan aman!", "success");
-                form.reset();
-            } catch (error) {
-                showStatus("Masalah Jaringan: " + error.message, "error");
-            } finally {
-                btnSubmit.disabled = false;
-                btnSubmit.innerText = "Simpan";
-            }
-        });
 
-        // READ: Real-time Listener & Integrasi Engine Statistik
-        const q = query(collection(db, "wisatawan"), orderBy("created_at", "desc"));
+                statKota.innerText = uniqueCities.size;
+                const skrg = new Date();
+                statWaktu.innerText = `${skrg.getHours().toString().padStart(2, '0')}:${skrg.getMinutes().toString().padStart(2, '0')}:${skrg.getSeconds().toString().padStart(2, '0')} WIB`;
 
-        onSnapshot(q, (snapshot) => {
-            tableBody.innerHTML = "";
-            
-            const totalData = snapshot.size;
-            const uniqueCities = new Set();
-            
-            statTotal.innerText = totalData;
+                document.querySelectorAll('.btn-delete').forEach(button => {
+                    button.removeEventListener('click', deleteData); // hindari double event stack
+                    button.addEventListener('click', deleteData);
+                });
 
-            if (snapshot.empty) {
-                tableBody.innerHTML = `<tr><td colspan="5" class="no-data">Belum ada rekaman data wisatawan terdaftar.</td></tr>`;
-                statKota.innerText = 0;
-                statWaktu.innerText = "Tidak ada aktivitas";
-                return;
-            }
-
-            snapshot.forEach((docData) => {
-                const data = docData.data();
-                const idDokumen = docData.id;
-
-                if(data.tempat_lahir) {
-                    uniqueCities.add(data.tempat_lahir.trim().toLowerCase());
-                }
-
-                let tglFormatted = '-';
-                if (data.tanggal_lahir) {
-                    const [year, month, day] = data.tanggal_lahir.split('-');
-                    tglFormatted = `${day}/${month}/${year}`;
-                }
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td><span style="font-family: monospace; font-size:13px; font-weight:600; color:var(--primary);">${data.id_wisatawan || '-'}</span></td>
-                    <td><b>${data.nama_wisatawan || '-'}</b></td>
-                    <td>${data.tempat_lahir || '-'}</td>
-                    <td>${tglFormatted}</td>
-                    <td style="text-align: center;">
-                        <button class="btn-delete" data-id="${idDokumen}">Hapus</button>
-                    </td>
-                `;
-                tableBody.appendChild(tr);
+                jalankanPencarian();
             });
-
-            statKota.innerText = uniqueCities.size;
-            const skrg = new Date();
-            statWaktu.innerText = `${skrg.getHours().toString().padStart(2, '0')}:${skrg.getMinutes().toString().padStart(2, '0')}:${skrg.getSeconds().toString().padStart(2, '0')} WIB`;
-
-            document.querySelectorAll('.btn-delete').forEach(button => {
-                button.addEventListener('click', deleteData);
-            });
-
-            jalankanPencarian();
-        });
+        }
 
         // DELETE: Penghapusan Data
         async function deleteData(e) {
